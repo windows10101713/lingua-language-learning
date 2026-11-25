@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>Lingua — 매일 조금씩, 더 넓은 세상</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Lingua 홈">
+          <span class="brand-mark" aria-hidden="true">L</span>
+          <span>lingua<span class="brand-period">.</span></span>
+        </a>
+        <div class="topbar-right">
+          <span class="today-label" id="today-label"></span>
+          <label class="sr-only" for="language-select">학습할 언어 선택</label>
+          <select id="language-select" class="language-select"></select>
+          <span class="avatar" aria-label="학습자">나</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="welcome-row">
+          <div>
+            <p class="eyebrow">YOUR DAILY LANGUAGE SPACE</p>
+            <h1>매일 조금씩,<br /><span>더 넓은 세상으로.</span></h1>
+            <p class="welcome-copy">새로운 언어로 만나는 새로운 하루, 오늘도 가볍게 시작해요.</p>
+          </div>
+          <div class="welcome-art" aria-hidden="true">
+            <span class="art-sun"></span>
+            <span class="art-orbit orbit-one"></span>
+            <span class="art-orbit orbit-two"></span>
+            <span class="art-word word-one">안녕</span>
+            <span class="art-word word-two">hello</span>
+            <span class="art-word word-three">世界</span>
+            <span class="art-star">✳</span>
+          </div>
+        </section>
+
+        <section class="stats-grid" aria-label="학습 현황">
+          <article class="stat-card">
+            <div class="stat-icon mint" aria-hidden="true">✦</div>
+            <div><p class="stat-label">오늘 배운 단어</p><p class="stat-value"><span id="today-count">0</span><small>개</small></p></div>
+            <span class="stat-side-note">매일 한 걸음</span>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon peach" aria-hidden="true">✓</div>
+            <div><p class="stat-label">이 레슨에서 익힌 단어</p><p class="stat-value"><span id="learned-count">0</span><small>개</small></p></div>
+            <div class="mini-progress"><span id="progress-bar"></span></div>
+          </article>
+          <article class="stat-card streak-card">
+            <div class="stat-icon lilac" aria-hidden="true">☀</div>
+            <div><p class="stat-label">연속 학습</p><p class="stat-value"><span id="streak-count">0</span><small>일</small></p></div>
+            <span class="streak-note" id="streak-note">오늘 시작하면 기록돼요</span>
+          </article>
+        </section>
+
+        <section class="study-layout">
+          <div class="study-main">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">학습 단원 <span id="lesson-index"></span></p>
+                <h2 id="lesson-title"></h2>
+                <p id="lesson-objective" class="lesson-objective"></p>
+              </div>
+              <div class="lesson-picker">
+                <label for="lesson-select">레슨 선택</label>
+                <select id="lesson-select" class="lesson-select"></select>
+              </div>
+            </div>
+
+            <div class="study-guide" role="note">
+              <span class="study-guide-label">추천 학습 순서</span>
+              <p><strong>단어 카드</strong>에서 뜻을 떠올리고, <strong>문장 연습</strong>으로 확인한 뒤 <strong>빠른 퀴즈</strong>로 마무리해요. 어려운 단어는 복습 목록에 담고, 기억 정도를 골라 다음 복습 간격을 조정해요.</p>
+            </div>
+
+            <div class="mode-tabs" role="tablist" aria-label="학습 모드">
+              <button class="mode-tab is-active" data-mode="cards" role="tab" aria-selected="true">단어 카드</button>
+              <button class="mode-tab" data-mode="sentences" role="tab" aria-selected="false">문장 연습</button>
+              <button class="mode-tab" data-mode="dictation" role="tab" aria-selected="false">받아쓰기</button>
+              <button class="mode-tab" data-mode="speaking" role="tab" aria-selected="false">말하기 연습</button>
+              <button class="mode-tab" data-mode="quiz" role="tab" aria-selected="false">빠른 퀴즈</button>
+              <button class="mode-tab" data-mode="phrases" role="tab" aria-selected="false">실생활 회화</button>
+              <button class="mode-tab" data-mode="writing" role="tab" aria-selected="false">문자 쓰기</button>
+              <button class="mode-tab" data-mode="review" role="tab" aria-selected="false">복습하기 <span class="tab-count" id="review-count">0</span></button>
+            </div>
+
+            <div id="lesson-panel" class="lesson-panel" aria-live="polite"></div>
+          </div>
+
+          <aside class="side-panel">
+            <div class="language-heading">
+              <div>
+                <p class="eyebrow">EXPLORE LANGUAGES</p>
+                <h2>언어 둘러보기</h2>
+              </div>
+              <span class="language-count">9 LANGUAGES</span>
+            </div>
+            <div class="language-list" id="language-list"></div>
+            <div class="tip-card">
+              <span class="tip-sparkle" aria-hidden="true">✦</span>
+              <p class="tip-title">작은 팁</p>
+              <p class="tip-copy">스피커 버튼으로 발음을 듣고 직접 따라 말하면 더 오래 기억할 수 있어요.</p>
+              <span class="tip-decoration" aria-hidden="true">“ ”</span>
+            </div>
+          </aside>
+        </section>
+
+        <section class="dictionary-panel" aria-labelledby="dictionary-title">
+          <div class="dictionary-heading">
+            <div>
+              <p class="eyebrow">WORD FINDER</p>
+              <h2 id="dictionary-title">찾고 싶은 단어가 있나요?</h2>
+            </div>
+            <p class="dictionary-target">원하는 언어로 바로 확인하세요</p>
+          </div>
+          <form id="dictionary-form" class="dictionary-form">
+            <div class="translation-direction">
+              <label class="language-choice" for="source-language-select">
+                <span>검색어 언어</span>
+                <select id="source-language-select" class="source-language-select"></select>
+              </label>
+              <button id="swap-languages" class="swap-languages" type="button" aria-label="입력 언어와 번역 언어 바꾸기" title="언어 바꾸기">⇄</button>
+              <label class="language-choice" for="translation-target-select">
+                <span>번역할 언어</span>
+                <select id="translation-target-select" class="translation-target-select"></select>
+              </label>
+            </div>
+            <div class="dictionary-query-row">
+              <label class="sr-only" for="dictionary-query">번역할 단어 또는 짧은 문장</label>
+              <input id="dictionary-query" class="dictionary-input" type="search" maxlength="100" placeholder="단어 또는 짧은 문장을 입력하세요" autocomplete="off" required />
+              <button class="button button-primary search-button" type="submit">번역하기</button>
+            </div>
+          </form>
+          <p class="privacy-note">내장 사전의 <strong id="dictionary-word-count">1017</strong>개 다국어 단어를 먼저 검색합니다. 없는 단어나 짧은 문장은 온라인 MyMemory 번역으로 조회하며 검색어가 외부 서비스에 전송됩니다. 온라인 번역은 문맥에 따라 부정확할 수 있어요.</p>
+          <div id="dictionary-results" class="dictionary-results" aria-live="polite">
+            <p class="search-status">언어를 고르고 단어 또는 짧은 문장을 입력한 뒤 번역하기를 눌러 보세요.</p>
+          </div>
+        </section>
+
+        <section id="culture-search" class="dictionary-panel culture-panel" aria-labelledby="culture-title">
+          <div class="dictionary-heading">
+            <div>
+              <p class="eyebrow">LISTEN & READ</p>
+              <h2 id="culture-title">노래와 글로 배우기</h2>
+            </div>
+            <p class="dictionary-target">학습 언어에 맞는 콘텐츠를 찾아보세요</p>
+          </div>
+          <div class="content-tabs" role="group" aria-label="콘텐츠 종류">
+            <button class="content-tab is-active" type="button" data-content-type="music" aria-pressed="true">🎵 노래</button>
+            <button class="content-tab" type="button" data-content-type="reading" aria-pressed="false">📚 글·읽을거리</button>
+          </div>
+          <p class="privacy-note">노래는 Spotify 검색으로 연결합니다. 글 검색어는 선택한 언어의 Wikipedia로 전송해 제목을 찾고 원문에 연결해요. 가사나 저작권 있는 본문은 앱에 복사하지 않습니다.</p>
+          <form id="content-search-form" class="content-search-form">
+            <label class="sr-only" for="content-query">노래 또는 글 검색어</label>
+            <input id="content-query" class="dictionary-input" type="search" maxlength="100" placeholder="노래 제목이나 가수 이름을 검색하세요" autocomplete="off" required />
+            <button class="button button-primary search-button" type="submit">노래 찾기</button>
+          </form>
+          <div id="content-suggestions" class="content-suggestions" aria-label="추천 검색어"></div>
+          <p id="content-search-status" class="search-status" aria-live="polite">추천 검색어나 직접 입력한 검색어로 찾아보세요.</p>
+          <div id="content-results" class="content-results" aria-live="polite"></div>
+          <div id="reading-source-links" class="reading-source-links"></div>
+        </section>
+
+        <section class="dictionary-panel grammar-panel" aria-labelledby="grammar-title">
+          <div class="dictionary-heading">
+            <div>
+              <p class="eyebrow">GRAMMAR BITE</p>
+              <h2 id="grammar-title">오늘의 문법 한입</h2>
+            </div>
+            <span id="grammar-count" class="dictionary-target"></span>
+          </div>
+          <article class="grammar-card">
+            <h3 id="grammar-pattern"></h3>
+            <p id="grammar-rule" class="search-status"></p>
+            <p id="grammar-example" class="grammar-example" lang="en"></p>
+            <p id="grammar-meaning" class="search-status"></p>
+          </article>
+          <button id="grammar-next" class="button" type="button">다른 문법 보기 →</button>
+        </section>
+
+        <section id="custom-lesson-builder" class="custom-lesson-panel" aria-labelledby="custom-lesson-title">
+          <div class="dictionary-heading">
+            <div>
+              <p class="eyebrow">MY VOCABULARY</p>
+              <h2 id="custom-lesson-title">내 단어로 레슨 만들기</h2>
+            </div>
+            <p class="dictionary-target">사전 결과를 담거나 학습 언어의 단어와 뜻을 직접 입력할 수 있어요</p>
+          </div>
+          <ol class="custom-lesson-draft-list" aria-label="레슨에 담은 단어"></ol>
+          <form id="custom-word-form" class="custom-word-form">
+            <label for="custom-word-input">단어 직접 추가</label>
+            <div class="custom-word-fields">
+              <input id="custom-word-input" name="word" class="dictionary-input" type="text" maxlength="100" placeholder="배울 단어" aria-label="배울 단어" required />
+              <input id="custom-word-meaning" name="meaning" class="dictionary-input" type="text" maxlength="200" placeholder="뜻 또는 번역" aria-label="뜻 또는 번역" required />
+              <input id="custom-word-pronunciation" name="pronunciation" class="dictionary-input" type="text" maxlength="120" placeholder="발음 (선택)" aria-label="발음 (선택)" />
+              <button class="button" type="submit">단어 담기</button>
+            </div>
+          </form>
+          <form id="custom-lesson-form" class="custom-lesson-form">
+            <label for="custom-lesson-name">레슨 이름</label>
+            <div class="custom-lesson-create-row">
+              <input id="custom-lesson-name" class="dictionary-input" type="text" maxlength="40" placeholder="예: 여행에서 쓸 표현" required />
+              <button class="button button-primary" type="submit" disabled>내 레슨 저장</button>
+            </div>
+          </form>
+          <p id="custom-lesson-status" class="search-status" aria-live="polite">사전 결과를 담은 뒤 번역이 어색하면 단어와 뜻을 직접 고쳐 저장하세요.</p>
+          <div class="custom-lesson-library">
+            <h3>저장한 내 레슨</h3>
+            <div id="custom-lesson-list" class="custom-lesson-list"></div>
+          </div>
+        </section>
+      </main>
+      <footer>나만의 학습 공간 · 진행 상황은 이 브라우저에 저장돼요.</footer>
+    </div>
+  </body>
+</html>
