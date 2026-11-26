@@ -65,6 +65,22 @@
           </article>
         </section>
 
+        <section class="daily-goal-panel" id="daily-goal-panel" aria-labelledby="daily-goal-title">
+          <div class="daily-goal-copy">
+            <p class="eyebrow">DAILY GOAL</p>
+            <h2 id="daily-goal-title">오늘의 단어 목표</h2>
+            <p id="daily-goal-status" class="daily-goal-status" aria-live="polite"></p>
+          </div>
+          <div class="daily-goal-control">
+            <progress id="daily-goal-progress" class="daily-goal-meter" max="10" value="0" aria-label="오늘의 학습 목표 진행률"></progress>
+            <label class="daily-goal-setting" for="daily-goal-input">
+              하루 목표
+              <input id="daily-goal-input" class="daily-goal-input" type="number" min="1" max="100" step="1" inputmode="numeric" value="10" required />
+              <span>개</span>
+            </label>
+          </div>
+        </section>
+
         <section class="study-layout">
           <div class="study-main">
             <div class="section-heading">

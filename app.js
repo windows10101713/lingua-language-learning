@@ -796,9 +796,13 @@ const STORAGE_KEY = "lingua-learning-progress-v1";
 const today = new Date();
 const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 const savedProgress = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+const savedDailyGoal = Number(savedProgress.dailyGoal);
 const progress = {
   learned: savedProgress.learned || {},
   today: savedProgress.date === dateKey ? savedProgress.today || {} : {},
+  dailyGoal: Number.isInteger(savedDailyGoal) && savedDailyGoal >= 1 && savedDailyGoal <= 100
+    ? savedDailyGoal
+    : 10,
   review: savedProgress.review || {},
   reviewSchedule: savedProgress.reviewSchedule || {},
   activityDates: savedProgress.activityDates || [],
@@ -829,6 +833,7 @@ const languageSelect = document.querySelector("#language-select");
 const lessonPanel = document.querySelector("#lesson-panel");
 const sourceLanguageSelect = document.querySelector("#source-language-select");
 const translationTargetSelect = document.querySelector("#translation-target-select");
+const dailyGoalInput = document.querySelector("#daily-goal-input");
 const dictionaryForm = document.querySelector("#dictionary-form");
 const dictionaryQuery = document.querySelector("#dictionary-query");
 const dictionaryResults = document.querySelector("#dictionary-results");
@@ -1288,6 +1293,7 @@ function saveProgress() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     learned: progress.learned,
     today: progress.today,
+    dailyGoal: progress.dailyGoal,
     review: progress.review,
     reviewSchedule: progress.reviewSchedule,
     activityDates: progress.activityDates,
@@ -1367,7 +1373,16 @@ function updateStats() {
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
   document.querySelector("#learned-count").textContent = String(learned);
-  document.querySelector("#today-count").textContent = String(Object.keys(progress.today).length);
+  const todayCount = Object.keys(progress.today).length;
+  document.querySelector("#today-count").textContent = String(todayCount);
+  const dailyGoalProgress = document.querySelector("#daily-goal-progress");
+  dailyGoalProgress.max = progress.dailyGoal;
+  dailyGoalProgress.value = Math.min(todayCount, progress.dailyGoal);
+  dailyGoalInput.value = String(progress.dailyGoal);
+  document.querySelector("#daily-goal-status").textContent = todayCount >= progress.dailyGoal
+    ? `목표 달성! ${todayCount} / ${progress.dailyGoal}개`
+    : `${todayCount} / ${progress.dailyGoal}개 · ${progress.dailyGoal - todayCount}개 더 배우면 달성`;
+  document.querySelector("#daily-goal-panel").classList.toggle("is-complete", todayCount >= progress.dailyGoal);
   document.querySelector("#progress-bar").style.width = `${Math.min(100, (learned / total) * 100)}%`;
   document.querySelector("#streak-count").textContent = String(streak);
   document.querySelector("#streak-note").textContent = streak ? "꾸준함이 실력이 돼요" : "오늘 시작하면 기록돼요";
@@ -1840,6 +1855,20 @@ languageSelect.addEventListener("change", (event) => {
   setContentMode(contentMode);
   resetDictionarySearch("번역 결과 언어가 바뀌었습니다. 다시 검색해 주세요.");
   render();
+});
+
+dailyGoalInput.addEventListener("change", () => {
+  const nextGoal = Number(dailyGoalInput.value);
+  if (!Number.isInteger(nextGoal) || nextGoal < 1 || nextGoal > 100) {
+    dailyGoalInput.value = String(progress.dailyGoal);
+    dailyGoalInput.setCustomValidity("하루 목표는 1개에서 100개 사이로 설정해 주세요.");
+    dailyGoalInput.reportValidity();
+    dailyGoalInput.setCustomValidity("");
+    return;
+  }
+  progress.dailyGoal = nextGoal;
+  saveProgress();
+  updateStats();
 });
 
 sourceLanguageSelect.addEventListener("change", (event) => {
