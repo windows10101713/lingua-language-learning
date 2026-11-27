@@ -1183,7 +1183,57 @@ function addExternalLink(container, label, href) {
   container.append(link);
 }
 
-function showMusicSearchLinks(query) {
+const musicCountries = { ko: "KR", en: "US", de: "DE", ja: "JP", zh: "TW", fr: "FR", es: "ES", pt: "BR", it: "IT" };
+
+async function searchMusic(query, languageId, signal) {
+  const fetchTracks = async (country) => {
+    const params = new URLSearchParams({ term: query, media: "music", entity: "song", limit: "8", country });
+    const response = await fetch(`https://itunes.apple.com/search?${params}`, { signal });
+    if (!response.ok) throw new Error(`음악 검색 응답 오류 (${response.status})`);
+    const data = await response.json();
+    if (!Array.isArray(data?.results)) throw new Error("검색 결과 형식이 올바르지 않습니다.");
+    return data.results.filter((track) => track.previewUrl);
+  };
+  const country = musicCountries[languageId] || "US";
+  const tracks = await fetchTracks(country);
+  return tracks.length || country === "US" ? tracks : fetchTracks("US");
+}
+
+function renderMusicResults(tracks, query) {
+  contentResults.replaceChildren();
+  tracks.forEach((track) => {
+    const card = document.createElement("article");
+    card.className = "content-result content-result-media";
+    if (track.artworkUrl100) {
+      const art = document.createElement("img");
+      art.className = "content-artwork";
+      art.src = track.artworkUrl100;
+      art.alt = "";
+      art.loading = "lazy";
+      card.append(art);
+    }
+    const copy = document.createElement("div");
+    copy.className = "content-result-copy";
+    const title = document.createElement("strong");
+    title.textContent = track.trackName;
+    const details = document.createElement("span");
+    details.textContent = [track.artistName, track.collectionName].filter(Boolean).join(" · ");
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.preload = "none";
+    audio.src = track.previewUrl;
+    audio.setAttribute("aria-label", `${track.trackName} 30초 미리듣기`);
+    audio.addEventListener("play", () => {
+      contentResults.querySelectorAll("audio").forEach((other) => { if (other !== audio) other.pause(); });
+    });
+    copy.append(title, details, audio);
+    card.append(copy);
+    contentResults.append(card);
+  });
+  showMusicSearchLinks(query, true);
+}
+
+function showMusicSearchLinks(query, append = false) {
   const encodedQuery = encodeURIComponent(query);
   const card = document.createElement("article");
   card.className = "content-result";
@@ -1199,8 +1249,8 @@ function showMusicSearchLinks(query) {
   addExternalLink(actions, "Spotify에서 열기", `https://open.spotify.com/search/${encodedQuery}`);
   addExternalLink(actions, "YouTube Music에서 열기", `https://music.youtube.com/search?q=${encodedQuery}`);
   card.append(copy, actions);
-  contentResults.replaceChildren(card);
-  contentStatus.textContent = "검색어를 외부 음악 서비스에서 열 수 있어요. 재생 가능 여부는 서비스와 지역에 따라 달라집니다.";
+  if (append) contentResults.append(card);
+  else contentResults.replaceChildren(card);
 }
 
 function showReadingSourceLinks(query) {
@@ -1220,18 +1270,22 @@ function showReadingSourceLinks(query) {
 async function searchReading(query, languageId, signal) {
   const params = new URLSearchParams({
     action: "query",
-    list: "search",
-    srsearch: query,
+    generator: "search",
+    gsrsearch: query,
+    gsrlimit: "5",
+    prop: "extracts",
+    exintro: "1",
+    explaintext: "1",
+    exchars: "1200",
+    exlimit: "5",
     format: "json",
     origin: "*",
-    srlimit: "5",
   });
   const response = await fetch(`https://${languageId}.wikipedia.org/w/api.php?${params}`, { signal });
   if (!response.ok) throw new Error(`Wikipedia 응답 오류 (${response.status})`);
   const data = await response.json();
-  const results = data?.query?.search;
-  if (!Array.isArray(results)) throw new Error("검색 결과 형식이 올바르지 않습니다.");
-  return results;
+  if (!data?.query) return [];
+  return Object.values(data.query.pages || {}).sort((a, b) => a.index - b.index);
 }
 
 function currentLesson() {
@@ -2000,7 +2054,36 @@ contentSearchForm.addEventListener("submit", async (event) => {
     return;
   }
   if (contentMode === "music") {
-    showMusicSearchLinks(query);
+    if (activeContentSearchController) activeContentSearchController.abort();
+    const musicController = new AbortController();
+    activeContentSearchController = musicController;
+    const musicButton = contentSearchForm.querySelector('button[type="submit"]');
+    musicButton.disabled = true;
+    contentResults.replaceChildren();
+    readingSourceLinks.replaceChildren();
+    contentStatus.classList.remove("is-error");
+    contentStatus.textContent = "노래를 찾고 있어요...";
+    try {
+      const tracks = await searchMusic(query, selectedLanguage, musicController.signal);
+      if (activeContentSearchController !== musicController) return;
+      if (tracks.length) {
+        renderMusicResults(tracks, query);
+        contentStatus.textContent = `${tracks.length}곡을 찾았어요. 아래 플레이어로 30초 미리듣기를 할 수 있어요. (Apple iTunes 제공)`;
+      } else {
+        showMusicSearchLinks(query);
+        contentStatus.textContent = "바로 들을 수 있는 미리듣기를 찾지 못했어요. 외부 서비스에서 검색해 보세요.";
+      }
+    } catch (error) {
+      if (error && typeof error === "object" && error.name === "AbortError") return;
+      showMusicSearchLinks(query);
+      contentStatus.textContent = `노래 미리듣기를 불러오지 못했습니다. ${error instanceof Error ? error.message : ""}`;
+      contentStatus.classList.add("is-error");
+    } finally {
+      if (activeContentSearchController === musicController) {
+        activeContentSearchController = null;
+        musicButton.disabled = false;
+      }
+    }
     return;
   }
 
@@ -2022,27 +2105,39 @@ contentSearchForm.addEventListener("submit", async (event) => {
     contentResults.replaceChildren();
     results.forEach((result) => {
       const card = document.createElement("article");
-      card.className = "content-result";
+      card.className = "content-result content-result-article";
       const copy = document.createElement("div");
       copy.className = "content-result-copy";
       const title = document.createElement("strong");
       title.textContent = result.title;
       const details = document.createElement("span");
-      details.textContent = "Wikipedia 원문";
-      copy.append(title, details);
+      details.textContent = "Wikipedia · CC BY-SA";
+      const excerpt = document.createElement("p");
+      excerpt.className = "content-excerpt";
+      excerpt.lang = languageId;
+      excerpt.textContent = result.extract || "미리보기 본문이 없어요. 원문에서 확인해 주세요.";
+      copy.append(title, details, excerpt);
       const actions = document.createElement("div");
       actions.className = "content-result-actions";
+      if (canSpeak && result.extract) {
+        const listen = document.createElement("button");
+        listen.type = "button";
+        listen.className = "button";
+        listen.textContent = "🔊 소리내어 읽기";
+        listen.addEventListener("click", () => speak(result.extract, languageId));
+        actions.append(listen);
+      }
       const pageTitle = result.title.replace(/ /g, "_");
       addExternalLink(
         actions,
-        "글 읽기",
+        "원문 전체 보기",
         `https://${languageId}.wikipedia.org/wiki/${encodeURIComponent(pageTitle)}`,
       );
       card.append(copy, actions);
       contentResults.append(card);
     });
     contentStatus.textContent = results.length
-      ? `${results.length}개 제목을 찾았어요. 링크를 열어 원문을 읽어 보세요.`
+      ? `${results.length}개 글을 찾았어요. 요약을 바로 읽고, 소리내어 듣거나 원문을 열 수 있어요.`
       : "검색 결과가 없어요. 다른 검색어로 다시 찾아보세요.";
   } catch (error) {
     if (error && typeof error === "object" && error.name === "AbortError") return;

@@ -128,6 +128,13 @@ h1 span { color: var(--purple); }
 .content-result-copy { display: grid; min-width: 0; gap: 4px; }
 .content-result-copy strong { overflow-wrap: anywhere; font-size: 12px; }
 .content-result-copy span { color: #929bac; font-size: 10px; }
+.content-result-media { justify-content: flex-start; }
+.content-result-media .content-result-copy { flex: 1; }
+.content-artwork { width: 56px; height: 56px; flex: 0 0 auto; border-radius: 8px; object-fit: cover; }
+.content-result audio { width: 100%; max-width: 420px; height: 36px; }
+.content-result-article { align-items: flex-start; flex-direction: column; }
+.content-result-article .content-result-copy { width: 100%; }
+.content-excerpt { margin: 0; color: #4d576b; font-size: 12px; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
 .content-result-actions, .reading-source-links { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 7px; }
 .content-result-actions .button, .reading-source-links .button { display: inline-flex; align-items: center; text-decoration: none; }
 .reading-source-links { margin-top: 10px; }
