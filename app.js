@@ -1332,6 +1332,7 @@ function renderMusicResults(tracks, query) {
         frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`;
         frame.allow = "autoplay; encrypted-media; picture-in-picture";
         frame.allowFullscreen = true;
+        frame.referrerPolicy = "strict-origin-when-cross-origin";
         frame.height = "220";
         youtubeButton.replaceWith(frame);
       } catch {
