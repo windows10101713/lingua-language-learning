@@ -132,6 +132,7 @@ h1 span { color: var(--purple); }
 .content-result-media .content-result-copy { flex: 1; }
 .content-artwork { width: 56px; height: 56px; flex: 0 0 auto; border-radius: 8px; object-fit: cover; }
 .content-result audio { width: 100%; max-width: 420px; height: 36px; }
+.content-result-copy .playback-error { color: #bb645c; }
 .content-result-article { align-items: flex-start; flex-direction: column; }
 .content-result-article .content-result-copy { width: 100%; }
 .content-excerpt { margin: 0; color: #4d576b; font-size: 12px; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }

@@ -1185,18 +1185,64 @@ function addExternalLink(container, label, href) {
 
 const musicCountries = { ko: "KR", en: "US", de: "DE", ja: "JP", zh: "TW", fr: "FR", es: "ES", pt: "BR", it: "IT" };
 
+// Deezer의 API는 CORS를 허용하지 않아 JSONP로 호출합니다. 미리듣기는 모든 브라우저에서 재생되는 MP3입니다.
+function deezerJsonp(url, signal) {
+  return new Promise((resolve, reject) => {
+    const callbackName = `deezerCallback${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+    const script = document.createElement("script");
+    const cleanup = () => {
+      clearTimeout(timer);
+      delete window[callbackName];
+      script.remove();
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const onAbort = () => { cleanup(); reject(new DOMException("Aborted", "AbortError")); };
+    const timer = setTimeout(() => { cleanup(); reject(new Error("Deezer 응답 시간이 초과되었습니다.")); }, 8000);
+    window[callbackName] = (data) => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error("Deezer에 연결하지 못했습니다.")); };
+    signal?.addEventListener("abort", onAbort);
+    script.src = `${url}&output=jsonp&callback=${callbackName}`;
+    document.head.append(script);
+  });
+}
+
+async function searchDeezerTracks(query, signal) {
+  const data = await deezerJsonp(`https://api.deezer.com/search?${new URLSearchParams({ q: query, limit: "8" })}`, signal);
+  if (!Array.isArray(data?.data)) throw new Error("Deezer 검색 결과 형식이 올바르지 않습니다.");
+  return data.data.filter((track) => track.preview).map((track) => ({
+    title: track.title,
+    artist: track.artist?.name || "",
+    album: track.album?.title || "",
+    artwork: track.album?.cover_medium || "",
+    previewUrl: track.preview,
+  }));
+}
+
+async function searchItunesTracks(query, country, signal) {
+  const params = new URLSearchParams({ term: query, media: "music", entity: "song", limit: "8", country });
+  const response = await fetch(`https://itunes.apple.com/search?${params}`, { signal });
+  if (!response.ok) throw new Error(`음악 검색 응답 오류 (${response.status})`);
+  const data = await response.json();
+  if (!Array.isArray(data?.results)) throw new Error("검색 결과 형식이 올바르지 않습니다.");
+  return data.results.filter((track) => track.previewUrl).map((track) => ({
+    title: track.trackName,
+    artist: track.artistName || "",
+    album: track.collectionName || "",
+    artwork: track.artworkUrl100 || "",
+    previewUrl: track.previewUrl,
+  }));
+}
+
 async function searchMusic(query, languageId, signal) {
-  const fetchTracks = async (country) => {
-    const params = new URLSearchParams({ term: query, media: "music", entity: "song", limit: "8", country });
-    const response = await fetch(`https://itunes.apple.com/search?${params}`, { signal });
-    if (!response.ok) throw new Error(`음악 검색 응답 오류 (${response.status})`);
-    const data = await response.json();
-    if (!Array.isArray(data?.results)) throw new Error("검색 결과 형식이 올바르지 않습니다.");
-    return data.results.filter((track) => track.previewUrl);
-  };
+  try {
+    const tracks = await searchDeezerTracks(query, signal);
+    if (tracks.length) return tracks;
+  } catch (error) {
+    if (error && typeof error === "object" && error.name === "AbortError") throw error;
+  }
   const country = musicCountries[languageId] || "US";
-  const tracks = await fetchTracks(country);
-  return tracks.length || country === "US" ? tracks : fetchTracks("US");
+  const tracks = await searchItunesTracks(query, country, signal);
+  return tracks.length || country === "US" ? tracks : searchItunesTracks(query, "US", signal);
 }
 
 function renderMusicResults(tracks, query) {
@@ -1204,10 +1250,10 @@ function renderMusicResults(tracks, query) {
   tracks.forEach((track) => {
     const card = document.createElement("article");
     card.className = "content-result content-result-media";
-    if (track.artworkUrl100) {
+    if (track.artwork) {
       const art = document.createElement("img");
       art.className = "content-artwork";
-      art.src = track.artworkUrl100;
+      art.src = track.artwork;
       art.alt = "";
       art.loading = "lazy";
       card.append(art);
@@ -1215,18 +1261,24 @@ function renderMusicResults(tracks, query) {
     const copy = document.createElement("div");
     copy.className = "content-result-copy";
     const title = document.createElement("strong");
-    title.textContent = track.trackName;
+    title.textContent = track.title;
     const details = document.createElement("span");
-    details.textContent = [track.artistName, track.collectionName].filter(Boolean).join(" · ");
+    details.textContent = [track.artist, track.album].filter(Boolean).join(" · ");
     const audio = document.createElement("audio");
     audio.controls = true;
     audio.preload = "none";
     audio.src = track.previewUrl;
-    audio.setAttribute("aria-label", `${track.trackName} 30초 미리듣기`);
+    audio.setAttribute("aria-label", `${track.title} 30초 미리듣기`);
     audio.addEventListener("play", () => {
       contentResults.querySelectorAll("audio").forEach((other) => { if (other !== audio) other.pause(); });
     });
-    copy.append(title, details, audio);
+    const playbackError = document.createElement("span");
+    playbackError.className = "playback-error";
+    audio.addEventListener("error", () => {
+      playbackError.textContent = "이 브라우저에서는 이 미리듣기를 재생할 수 없어요. 아래 Spotify·YouTube Music 링크를 이용해 주세요.";
+    });
+    audio.addEventListener("playing", () => { playbackError.textContent = ""; });
+    copy.append(title, details, audio, playbackError);
     card.append(copy);
     contentResults.append(card);
   });
@@ -2068,7 +2120,7 @@ contentSearchForm.addEventListener("submit", async (event) => {
       if (activeContentSearchController !== musicController) return;
       if (tracks.length) {
         renderMusicResults(tracks, query);
-        contentStatus.textContent = `${tracks.length}곡을 찾았어요. 아래 플레이어로 30초 미리듣기를 할 수 있어요. (Apple iTunes 제공)`;
+        contentStatus.textContent = `${tracks.length}곡을 찾았어요. 아래 플레이어로 30초 미리듣기를 할 수 있어요. (Deezer·Apple iTunes 제공)`;
       } else {
         showMusicSearchLinks(query);
         contentStatus.textContent = "바로 들을 수 있는 미리듣기를 찾지 못했어요. 외부 서비스에서 검색해 보세요.";
