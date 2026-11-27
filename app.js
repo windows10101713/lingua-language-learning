@@ -1234,6 +1234,23 @@ async function searchItunesTracks(query, country, signal) {
   }));
 }
 
+const pipedInstances = ["https://api.piped.private.coffee", "https://pipedapi.kavin.rocks"];
+
+async function findYoutubeVideoId(query) {
+  for (const base of pipedInstances) {
+    try {
+      const response = await fetch(`${base}/search?${new URLSearchParams({ q: query, filter: "videos" })}`);
+      if (!response.ok) continue;
+      const data = await response.json();
+      const id = data?.items?.map((item) => /[?&]v=([\w-]{11})/.exec(item.url || "")?.[1]).find(Boolean);
+      if (id) return id;
+    } catch {
+      // 다음 인스턴스를 시도합니다.
+    }
+  }
+  throw new Error("YouTube 영상을 찾지 못했습니다.");
+}
+
 async function searchMusic(query, languageId, signal) {
   try {
     const tracks = await searchDeezerTracks(query, signal);
@@ -1299,6 +1316,31 @@ function renderMusicResults(tracks, query) {
       });
       copy.append(fullButton);
     }
+    const youtubeButton = document.createElement("button");
+    youtubeButton.type = "button";
+    youtubeButton.className = "button";
+    youtubeButton.textContent = "▶ YouTube로 전체 듣기";
+    youtubeButton.addEventListener("click", async () => {
+      audio.pause();
+      youtubeButton.disabled = true;
+      youtubeButton.textContent = "영상 찾는 중…";
+      try {
+        const videoId = await findYoutubeVideoId(`${track.artist} ${track.title}`);
+        const frame = document.createElement("iframe");
+        frame.className = "deezer-player";
+        frame.title = `${track.title} YouTube 재생`;
+        frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`;
+        frame.allow = "autoplay; encrypted-media; picture-in-picture";
+        frame.allowFullscreen = true;
+        frame.height = "220";
+        youtubeButton.replaceWith(frame);
+      } catch {
+        youtubeButton.disabled = false;
+        youtubeButton.textContent = "▶ YouTube로 전체 듣기";
+        playbackError.textContent = "YouTube 영상을 찾지 못했어요. 아래 YouTube Music 링크를 이용해 주세요.";
+      }
+    });
+    copy.append(youtubeButton);
     card.append(copy);
     contentResults.append(card);
   });
