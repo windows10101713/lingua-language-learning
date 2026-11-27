@@ -1215,6 +1215,7 @@ async function searchDeezerTracks(query, signal) {
     album: track.album?.title || "",
     artwork: track.album?.cover_medium || "",
     previewUrl: track.preview,
+    deezerId: track.id,
   }));
 }
 
@@ -1279,6 +1280,25 @@ function renderMusicResults(tracks, query) {
     });
     audio.addEventListener("playing", () => { playbackError.textContent = ""; });
     copy.append(title, details, audio, playbackError);
+    if (track.deezerId) {
+      const fullButton = document.createElement("button");
+      fullButton.type = "button";
+      fullButton.className = "button";
+      fullButton.textContent = "▶ 전체 듣기 (Deezer)";
+      fullButton.addEventListener("click", () => {
+        audio.pause();
+        const frame = document.createElement("iframe");
+        frame.className = "deezer-player";
+        frame.title = `${track.title} 전체 재생`;
+        frame.src = `https://widget.deezer.com/widget/auto/track/${track.deezerId}`;
+        frame.allow = "encrypted-media; clipboard-write";
+        frame.height = "150";
+        const note = document.createElement("span");
+        note.textContent = "Deezer에 로그인(무료 계정 가능)하면 곡 전체를 들을 수 있어요.";
+        fullButton.replaceWith(frame, note);
+      });
+      copy.append(fullButton);
+    }
     card.append(copy);
     contentResults.append(card);
   });
